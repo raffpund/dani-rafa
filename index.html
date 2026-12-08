@@ -48,8 +48,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
     width:100%;
     height:100%;
     object-fit:cover;
-    filter:blur(40px) saturate(1.25) brightness(.5);
-    transform:scale(1.1);
+    /* miniatura ya difuminada y oscurecida (src/img/blur): sin coste de filtro */
     opacity:0;
     transition:opacity 1.4s ease;
 }
@@ -199,13 +198,24 @@ header{text-align:center;}
     inset:0;
     opacity:0;
     pointer-events:none;
+    visibility:hidden;
     transform:scale(.55);
     transition:
         transform 1s var(--ease),
         opacity 1s ease,
-        filter 1s ease;
-    will-change:transform,opacity;
-    transform-style:preserve-3d;
+        visibility 0s 1s;
+}
+
+.slide.active,
+.slide.left,
+.slide.right,
+.slide.far-left,
+.slide.far-right{
+    visibility:visible;
+    transition:
+        transform 1s var(--ease),
+        opacity 1s ease,
+        visibility 0s;
 }
 
 .card{
@@ -232,7 +242,17 @@ header{text-align:center;}
     -webkit-user-drag:none;
 }
 
-.card img.fit{filter:brightness(1.04) contrast(1.04) saturate(1.1);}
+/* capa oscura para las fotos laterales (más barata que filter) */
+.card::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:2;
+    background:#0d0a08;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 1s ease;
+}
 
 /* Ken Burns: zoom lento mientras la foto está activa */
 .slide.active img.fit{animation:kenburns calc(var(--duration) + 1500ms) ease-out forwards;}
@@ -270,27 +290,31 @@ header{text-align:center;}
 
 .slide.left,
 .slide.right{
-    opacity:.5;
+    opacity:.6;
     z-index:4;
-    filter:blur(1px) brightness(.65);
     pointer-events:auto;
     cursor:pointer;
 }
 
+.slide.left .card::before,
+.slide.right .card::before{opacity:.4;}
+
 .slide.far-left,
 .slide.far-right{
-    opacity:.2;
+    opacity:.25;
     z-index:3;
-    filter:blur(3px) brightness(.5);
 }
+
+.slide.far-left .card::before,
+.slide.far-right .card::before{opacity:.55;}
 
 .slide.left     {transform:translateX(-44%) translateZ(-180px) rotateY(30deg);}
 .slide.right    {transform:translateX(44%)  translateZ(-180px) rotateY(-30deg);}
 .slide.far-left {transform:translateX(-72%) translateZ(-420px) rotateY(38deg);}
 .slide.far-right{transform:translateX(72%)  translateZ(-420px) rotateY(-38deg);}
 
-.slide.left:hover,
-.slide.right:hover{opacity:.7;filter:blur(0) brightness(.8);}
+.slide.left:hover .card::before,
+.slide.right:hover .card::before{opacity:.15;}
 
 .stage.dragging .slide{transition:none;}
 
@@ -456,15 +480,17 @@ header{text-align:center;}
     /* las fotos se ven completas, el hueco se rellena con la misma foto difuminada */
     .card img.fit{object-fit:contain;}
 
-    .card .blur-fill{
-        filter:blur(18px) brightness(.55);
-        transform:scale(1.15);
-    }
-
     .slide.left     {transform:translateX(-82%) translateZ(-160px) rotateY(26deg);}
     .slide.right    {transform:translateX(82%)  translateZ(-160px) rotateY(-26deg);}
     .slide.far-left,
-    .slide.far-right{opacity:0;}
+    .slide.far-right{opacity:0;visibility:hidden;transition:transform 1s var(--ease),opacity 1s ease,visibility 0s 1s;}
+
+    /* en el teléfono: sin efectos caros */
+    .slide.active img.fit{animation:none;}
+    .slide.active .card::after{animation:none;}
+    .card{box-shadow:0 20px 40px -15px rgba(0,0,0,.7);}
+    .grain{display:none;}
+    .title .amp{animation:beat 5s ease-in-out infinite;background-position:50% 0;}
 
     .nav{display:none;}
 
@@ -557,7 +583,9 @@ const ICON_PLAY  = '<path d="M7 5l12 7-12 7z"/>';
 const ICON_FS_IN  = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
 const ICON_FS_OUT = '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
 
-const srcs = Array.from({length: TOTAL_FOTOS}, (_, i) => `src/img/${i + 1}.jpeg`);
+const srcs  = Array.from({length: TOTAL_FOTOS}, (_, i) => `src/img/${i + 1}.jpeg`);
+const blurs = Array.from({length: TOTAL_FOTOS}, (_, i) => `src/img/blur/${i + 1}.jpg`); // miniaturas difuminadas
+const isMobile = matchMedia("(max-width: 768px)").matches;
 const slides = [], dots = [], bgImgs = [];
 
 let current = 0;
@@ -599,7 +627,10 @@ function ensureLoaded(i){
     const s = slides[i];
     if (s.dataset.loaded) return;
     s.dataset.loaded = "1";
-    s.querySelectorAll("img").forEach(img => img.src = srcs[i]);
+    s.querySelector(".blur-fill").src = blurs[i];
+    const img = s.querySelector(".fit");
+    img.src = srcs[i];
+    img.decode?.().catch(() => {});   // decodifica antes de mostrarse → sin tirón al cambiar
 }
 
 function setBackdrop(src){
@@ -611,7 +642,7 @@ function setBackdrop(src){
         img.alt = "";
         backdrop.appendChild(img);
         bgImgs.push(img);
-        if (bgImgs.length > 4) bgImgs.shift().remove();
+        if (bgImgs.length > 3) bgImgs.shift().remove();
     }
     requestAnimationFrame(() => bgImgs.forEach(b => b.classList.toggle("show", b === img)));
 }
@@ -641,7 +672,7 @@ function render(){
     dots[current].classList.add("active");
 
     counter.innerHTML = `<b>${String(current + 1).padStart(2, "0")}</b> / ${String(n).padStart(2, "0")}`;
-    setBackdrop(srcs[current]);
+    setBackdrop(blurs[current]);
     schedule();
 }
 
@@ -730,10 +761,12 @@ function resetTilt(){
 
 let startX = 0, startY = 0, dx = 0, dragging = false, decided = false;
 let lastTap = 0, lastTapX = 0, lastTapY = 0;
+let dragFrame = 0, stageWidth = 1;
 
 stage.addEventListener("pointerdown", e => {
     if (e.target.closest(".nav")) return;
     startX = e.clientX; startY = e.clientY; dx = 0;
+    stageWidth = stage.offsetWidth;
     dragging = true; decided = false;
     clearTimeout(timer);
 });
@@ -748,15 +781,20 @@ window.addEventListener("pointermove", e => {
         stage.classList.add("dragging");
         resetTilt();
     }
-    if (decided){
-        const rot = dx / stage.offsetWidth * -15;
-        slides[current].style.transform = `translateX(${dx}px) rotateY(${rot}deg)`;
+    if (decided && !dragFrame){
+        dragFrame = requestAnimationFrame(() => {
+            dragFrame = 0;
+            if (!dragging) return;
+            const rot = dx / stageWidth * -15;
+            slides[current].style.transform = `translateX(${dx}px) rotateY(${rot}deg)`;
+        });
     }
 });
 
 function endDrag(e){
     if (!dragging) return;
     dragging = false;
+    cancelAnimationFrame(dragFrame); dragFrame = 0;
     stage.classList.remove("dragging");
     slides[current].style.transform = "";
 
@@ -834,7 +872,7 @@ function spawnHeart(){
     setTimeout(() => h.remove(), dur * 1000);
 }
 
-if (!reduceMotion) setInterval(spawnHeart, 1400);
+if (!reduceMotion) setInterval(spawnHeart, isMobile ? 3000 : 1400);
 
 setPlaying(true);
 </script>
