@@ -2,438 +2,841 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a1410">
 <title>Dani & Rafa ❤️</title>
 
-<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400&display=swap" rel="stylesheet">
 
 <style>
-
 :root{
     --gold:#D4B483;
+    --gold-light:#f3dfb8;
+    --gold-soft:rgba(212,180,131,.35);
+    --ink:#f6efe4;
+    --radius:28px;
+    --duration:5000ms;
+    --ease:cubic-bezier(.22,.8,.24,1);
 }
 
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
-}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+html,body{height:100%;}
 
 body{
-    min-height:100vh;
+    min-height:100svh;
     overflow:hidden;
-
-    background:
-    linear-gradient(
-        135deg,
-        #faf7f2,
-        #f5eee3,
-        #efe5d7,
-        #faf7f2
-    );
-
-    background-size:400% 400%;
-    animation:bgMove 15s ease infinite;
+    background:#1a1410;
+    color:var(--ink);
+    font-family:"Inter",system-ui,sans-serif;
+    user-select:none;
+    -webkit-user-select:none;
 }
 
-@keyframes bgMove{
-    0%{background-position:0% 50%;}
-    50%{background-position:100% 50%;}
-    100%{background-position:0% 50%;}
+button{font:inherit;}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
+
+/* ---------- Fondo: la foto actual difuminada ---------- */
+
+.backdrop{position:fixed;inset:-8%;z-index:0;}
+
+.backdrop img{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    filter:blur(40px) saturate(1.25) brightness(.5);
+    transform:scale(1.1);
+    opacity:0;
+    transition:opacity 1.4s ease;
 }
 
-/* Luz dinámica */
+.backdrop img.show{opacity:1;}
 
-.light{
+.vignette{
     position:fixed;
-    width:500px;
-    height:500px;
-
-    border-radius:50%;
-
-    background:
-    radial-gradient(
-        circle,
-        rgba(212,180,131,.18),
-        transparent 70%
-    );
-
-    pointer-events:none;
-    transform:translate(-50%,-50%);
+    inset:0;
     z-index:1;
+    pointer-events:none;
+    background:
+        radial-gradient(ellipse at center, transparent 30%, rgba(10,7,5,.7) 100%),
+        linear-gradient(to bottom, rgba(10,7,5,.35), transparent 25%, transparent 70%, rgba(10,7,5,.6));
 }
 
-/* Título */
+/* grano de película muy sutil */
+.grain{
+    position:fixed;
+    inset:0;
+    z-index:2;
+    pointer-events:none;
+    opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Corazones flotantes */
+
+.hearts{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden;}
+
+.heart{
+    position:absolute;
+    bottom:-40px;
+    color:var(--gold);
+    opacity:0;
+    animation:float linear forwards;
+}
+
+@keyframes float{
+    0%  {transform:translateY(0) translateX(0) rotate(0); opacity:0;}
+    10% {opacity:.5;}
+    90% {opacity:.3;}
+    100%{transform:translateY(-110svh) translateX(var(--drift)) rotate(25deg); opacity:0;}
+}
+
+/* ---------- Layout ---------- */
+
+.app{
+    position:relative;
+    z-index:3;
+    height:100svh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(16px,3.5vh,36px);
+    padding:
+        max(20px, env(safe-area-inset-top))
+        16px
+        max(20px, env(safe-area-inset-bottom));
+}
+
+/* Entrada */
+.app > *{opacity:0;animation:enter 1.2s var(--ease) forwards;}
+.app > header{animation-delay:.1s;--from:-20px;}
+.app > .stage{animation-delay:.35s;--from:30px;}
+.app > .footer{animation-delay:.6s;--from:20px;}
+
+@keyframes enter{
+    from{opacity:0;transform:translateY(var(--from));}
+    to  {opacity:1;transform:none;}
+}
+
+header{text-align:center;}
 
 .title{
-
-    letter-spacing:.25em;
-
-    text-shadow:
-    0 5px 30px rgba(212,180,131,.25);
-
+    font-family:"Cormorant Garamond",serif;
+    font-weight:300;
+    font-size:clamp(2.4rem, 9vw, 6rem);
+    letter-spacing:.22em;
+    line-height:1;
+    padding-left:.22em;
+    text-shadow:0 4px 30px rgba(0,0,0,.35);
 }
 
-/* Carrusel */
-
-.carousel-container{
-
-    perspective:2500px;
-
+.title .amp{
+    display:inline-block;
+    font-style:italic;
+    letter-spacing:0;
+    margin:0 .12em;
+    background:linear-gradient(110deg, var(--gold) 30%, var(--gold-light) 50%, var(--gold) 70%);
+    background-size:250% 100%;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-shadow:none;
+    animation:goldShine 5s ease-in-out infinite, beat 5s ease-in-out infinite;
 }
 
-.carousel3d{
+@keyframes goldShine{
+    0%,100%{background-position:100% 0;}
+    50%    {background-position:0 0;}
+}
 
+@keyframes beat{
+    0%,80%,100%{transform:scale(1);}
+    85%{transform:scale(1.12);}
+    90%{transform:scale(1);}
+    95%{transform:scale(1.08);}
+}
+
+.subtitle{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    margin-top:.7em;
+    font-size:clamp(.62rem, 2.5vw, .78rem);
+    letter-spacing:.45em;
+    text-transform:uppercase;
+    color:var(--gold);
+}
+
+.subtitle::before,
+.subtitle::after{
+    content:"";
+    width:clamp(20px,6vw,48px);
+    height:1px;
+    background:linear-gradient(to right, transparent, var(--gold));
+}
+.subtitle::after{transform:scaleX(-1);}
+
+/* ---------- Carrusel ---------- */
+
+.stage{
     position:relative;
-
-    width:100%;
-    height:72svh;
-
-    transform-style:preserve-3d;
-
+    width:min(100%, 1100px, calc((100svh - 270px) * 16 / 9));
+    aspect-ratio:16/9;
+    perspective:1800px;
+    touch-action:pan-y;
 }
+
+/* .slide = posición en el carrusel · .card = la tarjeta (inclinación 3D) */
 
 .slide{
-
     position:absolute;
     inset:0;
+    opacity:0;
+    pointer-events:none;
+    transform:scale(.55);
+    transition:
+        transform 1s var(--ease),
+        opacity 1s ease,
+        filter 1s ease;
+    will-change:transform,opacity;
+    transform-style:preserve-3d;
+}
 
+.card{
+    position:relative;
     width:100%;
     height:100%;
-
-    object-fit:cover;
-    object-position:center center;
-
-    border-radius:35px;
-
-    filter:
-        brightness(1.08)
-        contrast(1.05)
-        saturate(1.15)
-        sepia(.08);
-
-    transition:
-        transform .9s ease,
-        opacity .9s ease,
-        filter .9s ease;
-
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:#0d0a08;
     box-shadow:
-        0 30px 120px rgba(0,0,0,.12);
-
+        0 40px 90px -25px rgba(0,0,0,.75),
+        0 0 0 1px rgba(255,255,255,.07);
+    transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+    transition:transform .5s ease-out;
 }
+
+.card img{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    -webkit-user-drag:none;
+}
+
+.card img.fit{filter:brightness(1.04) contrast(1.04) saturate(1.1);}
+
+/* Ken Burns: zoom lento mientras la foto está activa */
+.slide.active img.fit{animation:kenburns calc(var(--duration) + 1500ms) ease-out forwards;}
+.paused .slide.active img.fit{animation-play-state:paused;}
+
+@keyframes kenburns{
+    from{transform:scale(1);}
+    to  {transform:scale(1.07);}
+}
+
+/* Brillo que sigue al ratón + barrido al entrar */
+.card::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background:
+        radial-gradient(600px circle at var(--mx,50%) var(--my,50%), rgba(255,240,215,var(--glare,0)), transparent 45%),
+        linear-gradient(105deg, transparent 40%, rgba(255,255,255,.2) 50%, transparent 60%) no-repeat,
+        linear-gradient(to top, rgba(0,0,0,.28), transparent 30%);
+    background-size:100% 100%, 250% 100%, 100% 100%;
+    background-position:0 0, 150% 0, 0 0;
+}
+
+.slide.active .card::after{animation:shine 1.6s .45s ease forwards;}
+
+@keyframes shine{to{background-position:0 0, -50% 0, 0 0;}}
 
 .slide.active{
-
     opacity:1;
-
     z-index:5;
-
-    transform:
-        translateZ(0)
-        scale(1);
-
+    pointer-events:auto;
+    transform:none;
 }
 
-.slide.left{
-
-    opacity:.35;
-
-    transform:
-        translateX(-35%)
-        rotateY(35deg)
-        scale(.82)
-        translateZ(-150px);
-
-    filter:blur(2px);
-
-}
-
+.slide.left,
 .slide.right{
-
-    opacity:.35;
-
-    transform:
-        translateX(35%)
-        rotateY(-35deg)
-        scale(.82)
-        translateZ(-150px);
-
-    filter:blur(2px);
-
+    opacity:.5;
+    z-index:4;
+    filter:blur(1px) brightness(.65);
+    pointer-events:auto;
+    cursor:pointer;
 }
 
-/* Capa romántica */
+.slide.far-left,
+.slide.far-right{
+    opacity:.2;
+    z-index:3;
+    filter:blur(3px) brightness(.5);
+}
 
-.photo-overlay{
+.slide.left     {transform:translateX(-44%) translateZ(-180px) rotateY(30deg);}
+.slide.right    {transform:translateX(44%)  translateZ(-180px) rotateY(-30deg);}
+.slide.far-left {transform:translateX(-72%) translateZ(-420px) rotateY(38deg);}
+.slide.far-right{transform:translateX(72%)  translateZ(-420px) rotateY(-38deg);}
 
+.slide.left:hover,
+.slide.right:hover{opacity:.7;filter:blur(0) brightness(.8);}
+
+.stage.dragging .slide{transition:none;}
+
+/* Corazón al hacer doble toque */
+.burst{
     position:absolute;
-
-    inset:0;
-
-    border-radius:35px;
-
-    background:
-    linear-gradient(
-        to top,
-        rgba(0,0,0,.15),
-        transparent 35%,
-        transparent 65%,
-        rgba(255,240,210,.18)
-    );
-
+    z-index:20;
     pointer-events:none;
-
+    color:#fff;
+    font-size:90px;
+    line-height:1;
+    transform:translate(-50%,-50%) scale(0);
+    text-shadow:0 6px 30px rgba(212,180,131,.8);
+    animation:burst 1s var(--ease) forwards;
 }
 
-/* Brillo */
+@keyframes burst{
+    0%  {transform:translate(-50%,-50%) scale(0);opacity:1;}
+    25% {transform:translate(-50%,-50%) scale(1.15);}
+    40% {transform:translate(-50%,-50%) scale(.95);}
+    70% {transform:translate(-50%,-50%) scale(1);opacity:1;}
+    100%{transform:translate(-50%,-140%) scale(.9);opacity:0;}
+}
 
-.shine{
-
+.spark{
     position:absolute;
-    inset:0;
+    z-index:19;
+    pointer-events:none;
+    color:var(--gold);
+    font-size:18px;
+    transform:translate(-50%,-50%);
+    animation:spark .9s ease-out forwards;
+}
 
-    border-radius:35px;
+@keyframes spark{
+    to{transform:translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(.4);opacity:0;}
+}
 
+/* Botones laterales */
+
+.nav{
+    position:absolute;
+    top:50%;
+    z-index:10;
+    width:52px;
+    height:52px;
+    margin-top:-26px;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.12);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    color:#fff;
+    display:grid;
+    place-items:center;
+    cursor:pointer;
+    transition:background .25s, transform .25s;
+}
+
+.nav:hover{background:rgba(212,180,131,.45);transform:scale(1.08);}
+.nav:active{transform:scale(.95);}
+.nav svg{width:22px;height:22px;}
+.nav.prev{left:-26px;}
+.nav.next{right:-26px;}
+
+/* ---------- Pie ---------- */
+
+.footer{
+    width:min(100%, 560px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+}
+
+.dots{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:7px;
+    max-width:100%;
+}
+
+.dot{
+    width:7px;
+    height:7px;
+    border-radius:99px;
+    border:none;
+    background:rgba(255,255,255,.28);
+    cursor:pointer;
+    padding:0;
+    transition:width .4s ease, background .4s ease;
+    position:relative;
     overflow:hidden;
-
-    pointer-events:none;
-
 }
 
-.shine::before{
+.dot:hover{background:rgba(255,255,255,.55);}
+.dot.active{width:34px;background:rgba(255,255,255,.22);}
 
+.dot.active::before{
     content:"";
-
     position:absolute;
-
-    top:0;
-    left:-150%;
-
-    height:100%;
-    width:40%;
-
-    background:
-    linear-gradient(
-        90deg,
-        transparent,
-        rgba(255,255,255,.25),
-        transparent
-    );
-
-    animation:shine 8s linear infinite;
-
+    inset:0;
+    background:var(--gold);
+    transform-origin:left;
+    transform:scaleX(0);
+    animation:progress var(--duration) linear forwards;
 }
 
-@keyframes shine{
+.paused .dot.active::before{animation-play-state:paused;}
 
-    from{
-        left:-150%;
-    }
+@keyframes progress{to{transform:scaleX(1);}}
 
-    to{
-        left:180%;
-    }
+.meta{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    font-size:.78rem;
+    letter-spacing:.25em;
+    color:rgba(255,255,255,.7);
 }
 
-/* Botones */
+.counter{min-width:5.5em;text-align:center;font-variant-numeric:tabular-nums;}
+.counter b{color:var(--gold);font-weight:400;}
 
-.control{
-
-    background:
-    rgba(255,255,255,.6);
-
-    backdrop-filter:blur(20px);
-
-    border:
-    1px solid rgba(255,255,255,.4);
-
+.icon-btn{
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    border:1px solid var(--gold-soft);
+    background:transparent;
+    color:var(--gold);
+    display:grid;
+    place-items:center;
+    cursor:pointer;
+    transition:background .25s, transform .2s;
 }
 
-/* Móvil */
+.icon-btn:hover{background:rgba(212,180,131,.15);}
+.icon-btn:active{transform:scale(.92);}
+.icon-btn svg{width:15px;height:15px;}
+.icon-btn[hidden]{display:none;}
 
-@media(max-width:768px){
-
-    .carousel3d{
-        height:68svh;
-    }
-
-    .slide.left{
-
-        transform:
-            translateX(-20%)
-            rotateY(18deg)
-            scale(.85);
-
-    }
-
-    .slide.right{
-
-        transform:
-            translateX(20%)
-            rotateY(-18deg)
-            scale(.85);
-
-    }
-
-    .light{
-        width:220px;
-        height:220px;
-    }
-
+.hint{
+    font-size:.66rem;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color:rgba(255,255,255,.45);
+    animation:fadeHint 1s 6s ease forwards;
 }
 
+.hint .touch{display:none;}
+
+@keyframes fadeHint{to{opacity:0;visibility:hidden;}}
+
+/* ---------- Móvil ---------- */
+
+@media (max-width:768px){
+    :root{--radius:18px;}
+
+    .stage{width:100%;aspect-ratio:4/3;}
+
+    /* las fotos se ven completas, el hueco se rellena con la misma foto difuminada */
+    .card img.fit{object-fit:contain;}
+
+    .card .blur-fill{
+        filter:blur(18px) brightness(.55);
+        transform:scale(1.15);
+    }
+
+    .slide.left     {transform:translateX(-82%) translateZ(-160px) rotateY(26deg);}
+    .slide.right    {transform:translateX(82%)  translateZ(-160px) rotateY(-26deg);}
+    .slide.far-left,
+    .slide.far-right{opacity:0;}
+
+    .nav{display:none;}
+
+    .hint .touch{display:inline;}
+    .hint .mouse{display:none;}
+}
+
+@media (min-width:769px){
+    .card .blur-fill{display:none;}
+}
+
+@media (max-height:500px) and (orientation:landscape){
+    header,.hint{display:none;}
+    .stage{aspect-ratio:16/9;width:auto;height:calc(100svh - 90px);}
+    .card img.fit{object-fit:cover;}
+    .card .blur-fill{display:none;}
+}
+
+/* Pantalla completa: la foto lo es todo */
+:fullscreen header,
+:fullscreen .hint{display:none;}
+:fullscreen .stage{width:min(100%, calc((100svh - 110px) * 16 / 9));aspect-ratio:16/9;}
+:fullscreen .card img.fit{object-fit:cover;}
+:fullscreen .card .blur-fill{display:none;}
+
+@media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+    .heart{display:none;}
+}
 </style>
 </head>
 
 <body>
 
-<div class="light" id="light"></div>
+<div class="backdrop" id="backdrop"></div>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div class="hearts" id="hearts"></div>
 
-<div class="relative z-10 h-screen flex flex-col">
+<main class="app" id="app">
 
-    <div class="pt-8 md:pt-12">
+    <header>
+        <h1 class="title">DANI<span class="amp">&amp;</span>RAFA</h1>
+        <p class="subtitle">Nuestros momentos</p>
+    </header>
 
-        <h1 class="title text-center text-4xl md:text-8xl font-extralight text-slate-800">
-            DANI
-            <span class="text-[#D4B483]">&</span>
-            RAFA
-        </h1>
+    <section class="stage" id="stage" aria-roledescription="carrusel" aria-label="Fotos de Dani y Rafa">
+        <button class="nav prev" id="prev" aria-label="Foto anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="nav next" id="next" aria-label="Foto siguiente">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+    </section>
 
-    </div>
-
-    <div class="flex-1 flex items-center justify-center px-3 md:px-10">
-
-        <div class="carousel-container w-full max-w-7xl">
-
-            <div id="carousel3d" class="carousel3d">
-
-                <div class="photo-overlay"></div>
-                <div class="shine"></div>
-
-            </div>
-
-            <div class="flex justify-center gap-4 mt-6">
-
-                <button
-                    onclick="prevImage()"
-                    class="control w-12 h-12 rounded-full text-2xl text-[#D4B483]">
-
-                    ‹
-
-                </button>
-
-                <button
-                    onclick="nextImage()"
-                    class="control w-12 h-12 rounded-full text-2xl text-[#D4B483]">
-
-                    ›
-
-                </button>
-
-            </div>
-
+    <footer class="footer">
+        <div class="dots" id="dots" role="tablist"></div>
+        <div class="meta">
+            <button class="icon-btn" id="play" aria-label="Pausar">
+                <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"></svg>
+            </button>
+            <span class="counter" id="counter"></span>
+            <button class="icon-btn" id="fs" aria-label="Pantalla completa">
+                <svg id="fsIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+            </button>
         </div>
+        <span class="hint">
+            <span class="touch">Desliza · doble toque para un ♥</span>
+            <span class="mouse">← → para navegar · doble clic para un ♥</span>
+        </span>
+    </footer>
 
-    </div>
-
-</div>
+</main>
 
 <script>
-
 // CUÁNTAS FOTOS TIENES
 const TOTAL_FOTOS = 22;
+const DURACION = 5000; // ms por foto
 
-const carousel = document.getElementById("carousel3d");
+const $ = id => document.getElementById(id);
+const stage = $("stage"), dotsEl = $("dots"), counter = $("counter");
+const backdrop = $("backdrop"), app = $("app");
+const playBtn = $("play"), playIcon = $("playIcon");
+const fsBtn = $("fs"), fsIcon = $("fsIcon");
 
-// Generar imágenes automáticamente
-for(let i=1;i<=TOTAL_FOTOS;i++){
+document.documentElement.style.setProperty("--duration", DURACION + "ms");
 
-    const img = document.createElement("img");
+const ICON_PAUSE = '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
+const ICON_PLAY  = '<path d="M7 5l12 7-12 7z"/>';
+const ICON_FS_IN  = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+const ICON_FS_OUT = '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
 
-    img.src = `src/img/${i}.jpeg`;
-
-    img.className = "slide";
-
-    img.draggable = false;
-
-    carousel.prepend(img);
-
-}
-
-const slides = document.querySelectorAll(".slide");
+const srcs = Array.from({length: TOTAL_FOTOS}, (_, i) => `src/img/${i + 1}.jpeg`);
+const slides = [], dots = [], bgImgs = [];
 
 let current = 0;
+let playing = true;
+let timer = null;
+let suppressClick = false;
 
-function renderCarousel(){
+/* ---------- Construcción ---------- */
 
-    slides.forEach(slide=>{
-        slide.className="slide";
+srcs.forEach((src, i) => {
+    const slide = document.createElement("div");
+    slide.className = "slide";
+    slide.setAttribute("role", "group");
+    slide.setAttribute("aria-label", `Foto ${i + 1} de ${TOTAL_FOTOS}`);
+    slide.innerHTML = `
+        <div class="card">
+            <img class="blur-fill" alt="" aria-hidden="true" decoding="async">
+            <img class="fit" alt="Dani y Rafa — foto ${i + 1}" decoding="async" draggable="false">
+        </div>`;
+    slide.addEventListener("click", () => {
+        if (suppressClick) return;
+        if (slide.classList.contains("left"))  prev();
+        if (slide.classList.contains("right")) next();
+    });
+    stage.insertBefore(slide, stage.firstChild);
+    slides.push(slide);
+
+    const dot = document.createElement("button");
+    dot.className = "dot";
+    dot.setAttribute("role", "tab");
+    dot.setAttribute("aria-label", `Ir a la foto ${i + 1}`);
+    dot.addEventListener("click", () => goTo(i));
+    dotsEl.appendChild(dot);
+    dots.push(dot);
+});
+
+/* Solo se descargan las fotos cercanas a la actual */
+function ensureLoaded(i){
+    const s = slides[i];
+    if (s.dataset.loaded) return;
+    s.dataset.loaded = "1";
+    s.querySelectorAll("img").forEach(img => img.src = srcs[i]);
+}
+
+function setBackdrop(src){
+    let img = bgImgs.find(b => b.dataset.src === src);
+    if (!img){
+        img = new Image();
+        img.dataset.src = src;
+        img.src = src;
+        img.alt = "";
+        backdrop.appendChild(img);
+        bgImgs.push(img);
+        if (bgImgs.length > 4) bgImgs.shift().remove();
+    }
+    requestAnimationFrame(() => bgImgs.forEach(b => b.classList.toggle("show", b === img)));
+}
+
+/* ---------- Render ---------- */
+
+const POS = {"-2":"far-left", "-1":"left", "0":"active", "1":"right", "2":"far-right"};
+
+function render(){
+    const n = slides.length;
+
+    slides.forEach((s, i) => {
+        let d = i - current;
+        if (d >  n / 2) d -= n;
+        if (d < -n / 2) d += n;
+        s.classList.remove("active","left","right","far-left","far-right");
+        if (POS[d]) s.classList.add(POS[d]);
+        s.setAttribute("aria-hidden", d !== 0);
+        if (Math.abs(d) <= 3) ensureLoaded(i);
     });
 
-    slides[current].classList.add("active");
+    dots.forEach((d, i) => {
+        d.classList.remove("active");
+        d.setAttribute("aria-selected", i === current);
+    });
+    void dotsEl.offsetWidth;               // reinicia la animación de progreso
+    dots[current].classList.add("active");
 
-    slides[
-        (current - 1 + slides.length) % slides.length
-    ].classList.add("left");
-
-    slides[
-        (current + 1) % slides.length
-    ].classList.add("right");
+    counter.innerHTML = `<b>${String(current + 1).padStart(2, "0")}</b> / ${String(n).padStart(2, "0")}`;
+    setBackdrop(srcs[current]);
+    schedule();
 }
 
-function nextImage(){
-
-    current =
-    (current + 1) % slides.length;
-
-    renderCarousel();
-
+function schedule(){
+    clearTimeout(timer);
+    if (playing && !document.hidden) timer = setTimeout(next, DURACION);
 }
 
-function prevImage(){
+function goTo(i){ current = (i + slides.length) % slides.length; render(); }
+function next(){ goTo(current + 1); }
+function prev(){ goTo(current - 1); }
 
-    current =
-    (current - 1 + slides.length) %
-    slides.length;
-
-    renderCarousel();
-
+function setPlaying(p){
+    playing = p;
+    app.classList.toggle("paused", !p);
+    playIcon.innerHTML = p ? ICON_PAUSE : ICON_PLAY;
+    playBtn.setAttribute("aria-label", p ? "Pausar" : "Reproducir");
+    if (p) render(); else clearTimeout(timer);
 }
 
-renderCarousel();
+/* ---------- Controles ---------- */
 
-setInterval(nextImage, 4500);
+$("next").addEventListener("click", next);
+$("prev").addEventListener("click", prev);
+playBtn.addEventListener("click", () => setPlaying(!playing));
 
-// Luz dinámica
-const light =
-document.getElementById("light");
+const canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+fsBtn.hidden = !canFullscreen;
+fsIcon.innerHTML = ICON_FS_IN;
 
-document.addEventListener(
-    "mousemove",
-    e=>{
-        light.style.left =
-        e.clientX + "px";
+function toggleFullscreen(){
+    const el = document.documentElement;
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (isFs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+}
 
-        light.style.top =
-        e.clientY + "px";
-    }
+fsBtn.addEventListener("click", toggleFullscreen);
+["fullscreenchange","webkitfullscreenchange"].forEach(ev =>
+    document.addEventListener(ev, () => {
+        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+        fsIcon.innerHTML = isFs ? ICON_FS_OUT : ICON_FS_IN;
+        fsBtn.setAttribute("aria-label", isFs ? "Salir de pantalla completa" : "Pantalla completa");
+    })
 );
 
-document.addEventListener(
-    "touchmove",
-    e=>{
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") next();
+    if (e.key === "ArrowLeft")  prev();
+    if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+    if ((e.key === "f" || e.key === "F") && canFullscreen) toggleFullscreen();
+});
 
-        const t = e.touches[0];
+document.addEventListener("visibilitychange", schedule);
 
-        light.style.left =
-        t.clientX + "px";
+/* ---------- Inclinación 3D con el ratón (solo escritorio) ---------- */
 
-        light.style.top =
-        t.clientY + "px";
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+if (finePointer){
+    stage.addEventListener("pointermove", e => {
+        if (dragging) return;
+        const card = slides[current].querySelector(".card");
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width;
+        const y = (e.clientY - r.top)  / r.height;
+        if (x < 0 || x > 1 || y < 0 || y > 1) return resetTilt();
+        card.style.setProperty("--ry", ((x - .5) * 8) + "deg");
+        card.style.setProperty("--rx", ((.5 - y) * 6) + "deg");
+        card.style.setProperty("--mx", (x * 100) + "%");
+        card.style.setProperty("--my", (y * 100) + "%");
+        card.style.setProperty("--glare", ".22");
+    });
+    stage.addEventListener("pointerleave", resetTilt);
+}
+
+function resetTilt(){
+    stage.querySelectorAll(".card").forEach(c => {
+        c.style.removeProperty("--rx");
+        c.style.removeProperty("--ry");
+        c.style.setProperty("--glare", "0");
+    });
+}
+
+/* ---------- Deslizar + doble toque ---------- */
+
+let startX = 0, startY = 0, dx = 0, dragging = false, decided = false;
+let lastTap = 0, lastTapX = 0, lastTapY = 0;
+
+stage.addEventListener("pointerdown", e => {
+    if (e.target.closest(".nav")) return;
+    startX = e.clientX; startY = e.clientY; dx = 0;
+    dragging = true; decided = false;
+    clearTimeout(timer);
+});
+
+window.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!decided && (Math.abs(dx) > 8 || Math.abs(dy) > 8)){
+        decided = true;
+        if (Math.abs(dy) > Math.abs(dx)) { dragging = false; schedule(); return; }
+        stage.classList.add("dragging");
+        resetTilt();
     }
-);
+    if (decided){
+        const rot = dx / stage.offsetWidth * -15;
+        slides[current].style.transform = `translateX(${dx}px) rotateY(${rot}deg)`;
+    }
+});
 
+function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    stage.classList.remove("dragging");
+    slides[current].style.transform = "";
+
+    const moved = Math.abs(dx) > 8;
+    const threshold = Math.min(80, stage.offsetWidth * .18);
+
+    if (dx < -threshold) next();
+    else if (dx > threshold) prev();
+    else schedule();
+
+    suppressClick = moved;
+    setTimeout(() => suppressClick = false, 50);
+
+    // doble toque sobre la foto activa → corazón
+    if (!moved && e && e.type === "pointerup" && e.target.closest(".slide.active")){
+        const now = Date.now();
+        if (now - lastTap < 320 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 40){
+            heartBurst(e.clientX, e.clientY);
+            lastTap = 0;
+        } else {
+            lastTap = now; lastTapX = e.clientX; lastTapY = e.clientY;
+        }
+    }
+}
+
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
+
+function heartBurst(cx, cy){
+    const r = stage.getBoundingClientRect();
+    const x = cx - r.left, y = cy - r.top;
+
+    const h = document.createElement("span");
+    h.className = "burst";
+    h.textContent = "♥";
+    h.style.left = x + "px";
+    h.style.top  = y + "px";
+    stage.appendChild(h);
+    setTimeout(() => h.remove(), 1000);
+
+    for (let i = 0; i < 10; i++){
+        const s = document.createElement("span");
+        s.className = "spark";
+        s.textContent = "♥";
+        const a = (Math.PI * 2 * i) / 10 + Math.random() * .4;
+        const dist = 60 + Math.random() * 60;
+        s.style.left = x + "px";
+        s.style.top  = y + "px";
+        s.style.fontSize = (10 + Math.random() * 12) + "px";
+        s.style.setProperty("--x", Math.cos(a) * dist + "px");
+        s.style.setProperty("--y", Math.sin(a) * dist + "px");
+        stage.appendChild(s);
+        setTimeout(() => s.remove(), 900);
+    }
+
+    if (navigator.vibrate) navigator.vibrate(15);
+}
+
+/* ---------- Corazones de fondo ---------- */
+
+const heartsEl = $("hearts");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function spawnHeart(){
+    if (document.hidden) return;
+    const h = document.createElement("span");
+    h.className = "heart";
+    h.textContent = "♥";
+    const dur = 9 + Math.random() * 8;
+    h.style.left = Math.random() * 100 + "vw";
+    h.style.fontSize = (8 + Math.random() * 14) + "px";
+    h.style.animationDuration = dur + "s";
+    h.style.setProperty("--drift", (Math.random() * 120 - 60) + "px");
+    heartsEl.appendChild(h);
+    setTimeout(() => h.remove(), dur * 1000);
+}
+
+if (!reduceMotion) setInterval(spawnHeart, 1400);
+
+setPlaying(true);
 </script>
 
 </body>
